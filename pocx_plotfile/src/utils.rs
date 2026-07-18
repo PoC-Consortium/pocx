@@ -26,16 +26,16 @@ cfg_if! {
     if #[cfg(unix)] {
         use std::ffi::CString;
         use std::mem::MaybeUninit;
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(target_vendor = "apple"))]
         use std::os::unix::fs::OpenOptionsExt;
         use fs2::FileExt;
 
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(target_vendor = "apple"))]
         fn apply_direct_io_flags(opts: &mut OpenOptions) {
             opts.custom_flags(libc::O_DIRECT);
         }
 
-        #[cfg(target_os = "macos")]
+        #[cfg(target_vendor = "apple")]
         fn apply_direct_io_post_open(file: &File) -> io::Result<()> {
             use std::os::unix::io::AsRawFd;
             let fd = file.as_raw_fd();
@@ -48,10 +48,10 @@ cfg_if! {
         pub fn open_r_using_direct_io<P: AsRef<Path>>(path: P) -> io::Result<File> {
             let mut opts = OpenOptions::new();
             opts.read(true);
-            #[cfg(not(target_os = "macos"))]
+            #[cfg(not(target_vendor = "apple"))]
             apply_direct_io_flags(&mut opts);
             let file = opts.open(path)?;
-            #[cfg(target_os = "macos")]
+            #[cfg(target_vendor = "apple")]
             apply_direct_io_post_open(&file)?;
             Ok(file)
         }
@@ -65,10 +65,10 @@ cfg_if! {
         pub fn open_rw_using_direct_io<P: AsRef<Path>>(path: P) -> io::Result<File> {
             let mut opts = OpenOptions::new();
             opts.read(true).write(true).create(true);
-            #[cfg(not(target_os = "macos"))]
+            #[cfg(not(target_vendor = "apple"))]
             apply_direct_io_flags(&mut opts);
             let file = opts.open(path)?;
-            #[cfg(target_os = "macos")]
+            #[cfg(target_vendor = "apple")]
             apply_direct_io_post_open(&file)?;
             Ok(file)
         }
@@ -126,7 +126,7 @@ cfg_if! {
                 Err(_) => return false,
             };
 
-            #[cfg(target_os = "macos")]
+            #[cfg(target_vendor = "apple")]
             {
                 let mut stat: MaybeUninit<libc::statfs> = MaybeUninit::uninit();
                 if unsafe { libc::statfs(c_path.as_ptr(), stat.as_mut_ptr()) } != 0 {
@@ -142,7 +142,7 @@ cfg_if! {
                     | "macfuse" | "fuse" | "fusefs")
             }
 
-            #[cfg(not(target_os = "macos"))]
+            #[cfg(not(target_vendor = "apple"))]
             {
                 let mut stat: MaybeUninit<libc::statfs> = MaybeUninit::uninit();
                 if unsafe { libc::statfs(c_path.as_ptr(), stat.as_mut_ptr()) } != 0 {
